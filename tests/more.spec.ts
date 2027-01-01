@@ -43,3 +43,7 @@ test('copied layer pixels survive history eviction and long sessions', async ({ 
 test('crop straighten is in the options bar and rotates the picture', async ({ page }) => {
   await photo(page); await page.keyboard.press('c'); const i = page.locator('#optbar').getByRole('spinbutton', { name: 'Straighten' }); await expect(i).toBeVisible(); await i.fill('10'); await i.blur(); const a = await sum(page); await page.getByRole('button', { name: 'Crop', exact: true }).last().click(); await idle(page); expect(await sum(page)).not.toBe(a); for (const f of [[0, 0], [1, 0], [1, 1], [0, 1]]) { const [w, h] = await page.evaluate(() => [window.photocopy.app.doc.w, window.photocopy.app.doc.h]); expect((await px(page, f[0] ? w - 3 : 2, f[1] ? h - 3 : 2))[3], 'no empty corners').toBe(255); } await shot(page, 'straighten');
 });
+test('alignment uses the visible text, not its padding', async ({ page }) => {
+  await newDoc(page, 600, 400); await tool(page, 'text', { size: 100, weight: '700', align: 'left' }); await click(page, 250, 200); await page.keyboard.type('HH'); await page.keyboard.press('Control+Enter'); await run(page, 'al-left'); await run(page, 'al-top');
+  const b = await page.evaluate(() => { const c = window.photocopy.app.comp.render(window.photocopy.app.doc), d = c.getContext('2d').getImageData(0, 0, 600, 400).data; let x = 600, y = 400; for (let i = 0; i < d.length; i += 4) if (d[i] < 200) { x = Math.min(x, i / 4 % 600); y = Math.min(y, Math.floor(i / 2400)); } return [x, y]; }); expect(Math.max(...b)).toBeLessThanOrEqual(1);
+});

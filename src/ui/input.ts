@@ -11,6 +11,7 @@ export function bindInput(app: App, cmd: Commands) {
   const cursor = () => { el.style.cursor = !app.doc ? 'default' : panning ? 'grabbing' : space || app.tool.id === 'hand' ? 'grab' : app.tool.cursor ?? 'default'; }; app.on(['tool', 'docs'], cursor);
   const nearGuide = (p: PtrInfo) => app.show.guides && app.tool.id === 'move' ? app.doc!.guides.find(g => Math.abs((g.axis === 'x' ? p.x : p.y) - g.pos) * app.doc!.view.scale < 4 * app.dpr) : undefined;
 
+  el.addEventListener('mousedown', e => e.preventDefault()); // keep focus in the text editor when a click opens it
   el.addEventListener('pointerdown', e => {
     if (!app.doc) return; if (document.activeElement instanceof HTMLElement && document.activeElement !== el) { const t = document.activeElement; if (!t.classList.contains('textedit')) t.blur(); }
     el.setPointerCapture(e.pointerId); const p = info(e);

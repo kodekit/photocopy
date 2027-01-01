@@ -39,8 +39,6 @@ export class TextTool implements Tool {
     ta.onkeydown = e => { e.stopPropagation(); if (e.key === 'Escape') this.cancel(); else if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) { e.preventDefault(); this.commit(); } };
     this.app.view.parentElement!.append(ta); this.place(); this.app.changed();
     ta.focus(); ta.select();
-    // A pointerdown that opened the editor takes focus back once it finishes.
-    requestAnimationFrame(() => { if (document.activeElement !== ta) { ta.focus(); ta.select(); } });
   }
   /** Re-render after the text or its style changed. */
   refresh() { if (!this.l) return; this.app.rasterize(this.l); this.place(); this.app.invalidate(); }

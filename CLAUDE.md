@@ -4,7 +4,7 @@ Browser image editor (Photopea alternative). Promise to users: no ads, no tracki
 
 ## Commands
 - `npm run dev`, `npm run typecheck`, `npm run build`, `npm run preview` (port 4173)
-- `npm test`: Playwright against the production build. It reuses a server already on 4173, so rebuild first if one is running. One test: `npx playwright test -g "name"`. Screenshots go to `test-results/shots/`.
+- `npm test`: Playwright against the production build. It reuses a server already on 4173, so rebuild first if one is running. One test: `npx playwright test -g "name"`. Screenshots go to `test-results/shots/`. `BROWSER=firefox|webkit` switches engine (needs `npx playwright install <engine>`).
 
 ## Working rules
 - No pull requests; each version gets its own branch. Target Debian 13 and macOS (Intel).
@@ -31,4 +31,4 @@ Browser image editor (Photopea alternative). Promise to users: no ads, no tracki
 - Command: `add(id, label, fn, { sc })` in `src/ui/commands.ts`, then reference its id in a menu. `tests/more.spec.ts` runs it and checks undo.
 
 ## Status
-0.1.0. Not done: 16-bit color, color management, RAW/HEIC/TIFF, mixed text styles, group layer styles, nested smart object editing. Speed has only been measured with software rendering, never on a real GPU; only Chromium is tested.
+0.1.0. Not done: 16-bit color, color management, RAW/HEIC/TIFF, mixed text styles, group layer styles, nested smart object editing. Speed has only been measured with software rendering, never on a real GPU. CI runs the suite in Chromium, Firefox and WebKit.
