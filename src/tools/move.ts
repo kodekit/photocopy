@@ -148,6 +148,11 @@ export class CropTool implements Tool {
   pending() { return this.touched || !!this.opt!.angle; }
   private ratio() { const v = this.opt!.ratio as string, d = this.app.doc!; if (v === 'Free') return 0; if (v === 'Original') return d.w / d.h; const [a, b] = v.split(':').map(Number); return a / b; }
   private rad() { return this.opt!.angle * Math.PI / 180; }
+  /** Straightening from the slider keeps the frame inside the picture, unless the frame was already set by hand. */
+  inset() {
+    const d = this.app.doc; if (!d || this.touched) return; const q = this.ratio() || d.w / d.h, c = Math.cos(this.rad()), s = Math.abs(Math.sin(this.rad()));
+    const h = Math.min(d.w / (q * c + s), d.h / (q * s + c)), w = h * q; this.r = { x: (d.w - w) / 2, y: (d.h - h) / 2, w, h };
+  }
   private loc(p: Pt): Pt { const r = this.r!, c = { x: r.x + r.w / 2, y: r.y + r.h / 2 }; return apply(around(rotation(-this.rad()), c.x, c.y), p.x, p.y); }
   private pts(): Pt[] { const r = this.r!, c = { x: r.x + r.w / 2, y: r.y + r.h / 2 }, m = around(rotation(this.rad()), c.x, c.y), k = [[0, 0], [1, 0], [1, 1], [0, 1], [.5, 0], [1, .5], [.5, 1], [0, .5]]; return k.map(([x, y]) => apply(m, r.x + r.w * x, r.y + r.h * y)); }
   down(p: PtrInfo) {

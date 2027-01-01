@@ -38,7 +38,8 @@ test('content-aware fill replaces a selected object', async ({ page }) => {
 test('autosave recovers unsaved work after a reload', async ({ page }) => {
   await newDoc(page, 120, 80, '#123456'); await page.evaluate(async () => { const { app, ops, autosave } = window.photocopy; ops.addLayer(app); await autosave(); }); page.on('dialog', d => void d.accept()); await page.reload(); const b = page.locator('.recov .lnk'); await expect(b).toContainText('test'); await b.click(); await page.waitForFunction(() => window.photocopy.app.doc); near(await px(page, 50, 50), [18, 52, 86]); expect(await page.evaluate(() => window.photocopy.app.doc.layers.length)).toBe(2);
 });
-test('works offline after the first visit', async ({ page, context }) => {
+test('works offline after the first visit', async ({ page, context, browserName }) => {
+  test.skip(browserName === 'webkit', 'Playwright cannot reload offline in WebKit');
   await page.evaluate(() => navigator.serviceWorker.ready); await context.setOffline(true); await page.reload(); await page.waitForFunction(() => 'photocopy' in window); await newDoc(page, 50, 50); const dl = page.waitForEvent('download'); await run(page, 'psd'); await dl; await context.setOffline(false);
 });
 test('security policy blocks requests to other origins', async ({ browser }) => {

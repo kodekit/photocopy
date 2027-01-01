@@ -56,7 +56,7 @@ export async function loadNative(buf: ArrayBuffer): Promise<Doc> {
 }
 
 // ---- crash recovery (IndexedDB, local only) ----
-interface Rec { uid: string; name: string; time: number; blob: Blob }
+interface Rec { uid: string; name: string; time: number; data: ArrayBuffer }
 const db = () => new Promise<IDBDatabase>((ok, no) => { const r = indexedDB.open('photocopy', 1); r.onupgradeneeded = () => r.result.createObjectStore('docs', { keyPath: 'uid' }); r.onsuccess = () => ok(r.result); r.onerror = () => no(r.error); });
 async function tx<T>(mode: IDBTransactionMode, f: (s: IDBObjectStore) => IDBRequest<T>): Promise<T> {
   const d = await db(); try { return await new Promise<T>((ok, no) => { const t = d.transaction('docs', mode), r = f(t.objectStore('docs')); t.oncomplete = () => ok(r.result); t.onerror = t.onabort = () => no(t.error); }); } finally { d.close(); }
@@ -70,8 +70,9 @@ export function startAutosave(app: App, every = 30000) {
     try {
       for (const d of [...app.docs]) {
         const e = d.history[d.index]; if (!d.dirty || done.get(d) === e || app.tool.pending?.()) continue;
-        const blob = await saveNative(app, d); if (!app.docs.includes(d)) continue;
-        await tx('readwrite', s => s.put({ uid: d.uid, name: d.name, time: Date.now(), blob } satisfies Rec)); done.set(d, e);
+        const data = await (await saveNative(app, d)).arrayBuffer(); // Safari private windows refuse stored Blobs
+        if (!app.docs.includes(d)) continue;
+        await tx('readwrite', s => s.put({ uid: d.uid, name: d.name, time: Date.now(), data } satisfies Rec)); done.set(d, e);
       }
     } catch (e) { console.warn('Autosave failed', e); } finally { busy = false; }
   };
