@@ -27,8 +27,8 @@ export const photo = (page: Page) => page.evaluate(() => {
 export const px = (page: Page, x: number, y: number): Promise<number[]> => page.evaluate(([x, y]) => Array.from(window.photocopy.app.comp.pixel(window.photocopy.app.doc, x, y)), [x, y] as const) as Promise<number[]>;
 export const run = (page: Page, id: string) => page.evaluate(id => window.photocopy.cmd.run(id), id);
 export const tool = (page: Page, id: string, opt: Record<string, unknown> = {}) => page.evaluate(([id, o]) => { const { app } = window.photocopy; app.setTool(id); for (const k in o as object) app.setOpt(k, (o as any)[k]); }, [id, opt] as const);
-/** Document point to page point. */
-const at = (page: Page, x: number, y: number) => page.evaluate(([x, y]) => { const { app } = window.photocopy, v = app.doc.view, r = app.overlay.getBoundingClientRect(), d = devicePixelRatio; return [r.left + (x * v.scale + v.tx) / d, r.top + (y * v.scale + v.ty) / d]; }, [x, y] as const);
+/** Document point to page point, once pending layout changes have settled. */
+const at = (page: Page, x: number, y: number) => page.evaluate(async ([x, y]) => { for (let i = 0; i < 2; i++) await new Promise(r => requestAnimationFrame(r)); const { app } = window.photocopy, v = app.doc.view, r = app.overlay.getBoundingClientRect(), d = devicePixelRatio; return [r.left + (x * v.scale + v.tx) / d, r.top + (y * v.scale + v.ty) / d]; }, [x, y] as const);
 /** Some engines resolve mouse.up() before the page has handled it. */
 const release = async (page: Page, up: () => Promise<void>) => { const n = await page.evaluate(() => { const w = window as any; if (w.ups === undefined) { w.ups = 0; addEventListener('pointerup', () => w.ups++); } return w.ups; }); await up(); await page.waitForFunction(n => (window as any).ups > n, n); await idle(page); };
 export async function drag(page: Page, pts: [number, number][], steps = 8) { const q = []; for (const [x, y] of pts) q.push(await at(page, x, y)); await page.mouse.move(q[0][0], q[0][1]); await page.mouse.down(); for (const [x, y] of q.slice(1)) await page.mouse.move(x, y, { steps }); await release(page, () => page.mouse.up()); }

@@ -15,7 +15,7 @@ jobs:
       - run: npm ci
       - run: npm run build
       - run: npx playwright install --with-deps ${{ matrix.browser }}
-      - run: npm test
+      - run: xvfb-run -a npm test
       - uses: actions/upload-artifact@v4
         if: always()
         with: { name: 'results-${{ matrix.browser }}', path: "test-results/\nplaywright-report/\n", retention-days: 7 }
