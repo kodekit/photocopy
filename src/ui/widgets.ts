@@ -25,7 +25,7 @@ export function range(d: ParamDef, v: number, on: Change<number>): Field<number>
   return { el: h('label', { class: 'f range', title: 'Double-click the slider to reset' }, h('span', { text: d.label }), s, h('span', { class: 'num' }, n, d.unit ? h('i', { text: d.unit }) : null)), set: paint };
 }
 export function select(label: string, opts: readonly string[], v: string, on: Change<string>): Field<string> {
-  const cap = (s: string) => s[0].toUpperCase() + s.slice(1), s = h('select', { 'aria-label': label }, ...opts.map(o => h('option', { value: o, text: cap(o) }))); s.value = v; s.onchange = () => on(s.value, true);
+  const cap = (s: string) => ({ png: 'PNG', jpeg: 'JPEG', webp: 'WebP' } as Record<string, string>)[s] ?? s[0].toUpperCase() + s.slice(1), s = h('select', { 'aria-label': label }, ...opts.map(o => h('option', { value: o, text: cap(o) }))); s.value = v; s.onchange = () => on(s.value, true);
   return { el: h('label', { class: 'f' }, h('span', { text: label }), s), set: x => { s.value = x; } };
 }
 export function toggle(label: string, v: boolean, on: Change<boolean>): Field<boolean> {

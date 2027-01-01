@@ -52,7 +52,7 @@ export function buildShell(app: App, cmd: Commands) {
       shown = t.id; return;
     }
     if (shown === t.id) { if (!ob.contains(document.activeElement) || t.id === 'crop') form?.set(t.opt!); if (!document.querySelector('.pop')) dyn?.set(t.opt!); return; }
-    shown = t.id; dyn = null; const ps = t.params ?? [], main = ps.filter(p => !DYNAMICS.has(p.key)), more = ps.filter(p => DYNAMICS.has(p.key));
+    shown = t.id; dyn = null; const ps = t.params ?? [], main = ps.filter(p => !t.ring || !DYNAMICS.has(p.key)), more = ps.filter(p => t.ring && DYNAMICS.has(p.key));
     form = paramForm(main, t.opt!, v => { for (const k in v) if (v[k] !== t.opt![k]) { app.setOpt(k, v[k], t); if (t.id === 'crop' && k === 'ratio') (t as unknown as CropTool).refit(); if (t.id === 'text') styleText(k, v[k]); } }, true);
     const kids: HTMLElement[] = [h('b', { text: t.name }), form.el];
     if (more.length) { const b = h('button', { class: 'btn sm', type: 'button', text: 'Brush settings' }); b.onclick = () => { dyn = paramForm(more, t.opt!, v => { for (const k in v) if (v[k] !== t.opt![k]) app.setOpt(k, v[k], t); }); popover(b, h('div', { class: 'popform' }, dyn.el, h('div', { class: 'row' }, h('button', { class: 'btn sm', type: 'button', text: 'Round tip', onclick: () => { brushTip.tip = null; } }), h('button', { class: 'btn sm', type: 'button', text: 'Tip from selection', onclick: () => { closePopover(); void cmd.run('defbrush'); } })))); }; kids.push(b); }

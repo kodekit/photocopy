@@ -38,6 +38,7 @@ export function layersPanel(app: App, cmd: Commands): HTMLElement {
     const r = h('div', { class: 'ly' + (on ? ' on' : '') + (l.visible ? '' : ' hid'), role: 'option', 'aria-selected': String(on), draggable: 'true', style: `padding-left:${depth * 14}px`, 'data-id': l.id }, eye,
       l.children ? h('button', { class: 'caret' + (l.open ? ' open' : ''), type: 'button', 'aria-label': l.open ? 'Collapse' : 'Expand', onclick: (e: Event) => { e.stopPropagation(); l.open = !l.open; app.emit('layers'); } }, icon('caret', 14)) : l.clip ? h('span', { class: 'clip', title: 'Clipped to the layer below' }, icon('clip', 14)) : null, th, mask, name, badge ? h('span', { class: 'bdg', text: badge }) : null, l.locked || l.lockAlpha ? h('span', { class: 'lk', title: l.locked ? 'Locked' : 'Transparency locked' }, icon(l.locked ? 'lock' : 'half', 13)) : null);
     r.onclick = e => {
+      if (e.detail > 1) return; // second click of a double click: redrawing now would drop the dblclick
       if (app.tool.pending?.()) app.tool.commit?.();
       if (e.shiftKey && d.primary) { const ids = [...list.children].map(c => +(c as HTMLElement).dataset.id!), a = ids.indexOf(d.primary.id), b = ids.indexOf(l.id); d.active = ids.slice(Math.min(a, b), Math.max(a, b) + 1).filter(i => i !== l.id).concat(l.id); }
       else if (e.ctrlKey || e.metaKey) d.active = on && d.active.length > 1 ? d.active.filter(i => i !== l.id) : [...d.active.filter(i => i !== l.id), l.id]; else d.active = [l.id];
@@ -58,7 +59,7 @@ export function layersPanel(app: App, cmd: Commands): HTMLElement {
     return r;
   };
   const copy = (c: HTMLCanvasElement) => { const n = document.createElement('canvas'); n.width = c.width; n.height = c.height; n.getContext('2d')!.drawImage(c, 0, 0); return n; };
-  const rename = (l: Layer, el: HTMLElement) => { const i = h('input', { type: 'text', class: 'rn', 'aria-label': 'Layer name' }); i.value = l.name; el.replaceWith(i); i.focus(); i.select(); let done = false; const fin = (ok: boolean) => { if (done) return; done = true; if (ok && i.value.trim() && i.value !== l.name) { l.name = i.value.trim(); app.commit('Rename layer'); } else app.emit('layers'); }; i.onblur = () => fin(true); i.onkeydown = e => { e.stopPropagation(); if (e.key === 'Enter') fin(true); if (e.key === 'Escape') fin(false); }; };
+  const rename = (l: Layer, el: HTMLElement) => { const i = h('input', { type: 'text', class: 'rn', 'aria-label': 'Layer name' }); i.value = l.name; el.replaceWith(i); i.focus(); i.select(); let done = false; const fin = (ok: boolean) => { if (done) return; done = true; i.replaceWith(el); if (ok && i.value.trim() && i.value !== l.name) { l.name = i.value.trim(); app.commit('Rename layer'); } else app.emit('layers'); }; i.onblur = () => fin(true); i.onkeydown = e => { e.stopPropagation(); if (e.key === 'Enter') fin(true); if (e.key === 'Escape') fin(false); }; };
   const draw = () => {
     const d = app.doc, l = d?.primary; const rows: HTMLElement[] = [], rec = (ls: Layer[], k: number) => { for (let i = ls.length - 1; i >= 0; i--) { rows.push(row(ls[i], k)); if (ls[i].children && ls[i].open) rec(ls[i].children!, k + 1); } };
     if (list.querySelector('.rn')) return;
