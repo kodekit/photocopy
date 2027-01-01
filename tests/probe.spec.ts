@@ -1,0 +1,8 @@
+import { test, newDoc, tool, drag, px } from './helpers';
+test('probe', async ({ page }) => {
+  await newDoc(page, 400, 300); await page.evaluate(() => { const w = window as any; w.log = []; for (const t of ['pointerdown', 'pointermove', 'pointerup', 'pointercancel', 'pointerleave', 'keydown', 'keyup']) addEventListener(t, (e: any) => w.log.push([t.slice(0, 11), e.clientX, e.clientY, e.altKey, e.shiftKey, e.pointerType, e.pressure, e.key].join(',')), true); });
+  const take = async (n: string) => console.log(n, JSON.stringify(await page.evaluate(() => { const w = window as any, l = w.log; w.log = []; const s = w.photocopy.app.doc.sel; return { l, r: document.getElementById('ov')!.getBoundingClientRect(), v: w.photocopy.app.doc.view, h: w.photocopy.app.doc.history.map((h: any) => h.label), b: s?.bounds, area: s ? s.data.reduce((a: number, v: number) => a + v, 0) / 255 : 0 }; })));
+  await tool(page, 'marquee', { op: 'New', feather: 0, style: 'Free' }); await drag(page, [[50, 50], [150, 150]]); await take('A'); await page.keyboard.down('Alt'); await drag(page, [[50, 50], [100, 150]]); await page.keyboard.up('Alt'); await take('B');
+  await page.evaluate(() => window.photocopy.cmd.run('none')); await page.evaluate(() => { const { app, ops } = window.photocopy; ops.paintFill(app, 'x', (g: any) => { g.fillStyle = '#d01010'; g.beginPath(); g.arc(200, 150, 18, 0, 7); g.fill(); }); });
+  await tool(page, 'spot', { size: 50, hardness: 100 }); await drag(page, [[195, 150], [205, 150]]); await take('C'); console.log('px', await px(page, 200, 150), await page.evaluate(() => { const g = window.photocopy.app.doc.primary.canvas.getContext('2d'); return [Array.from(g.getImageData(200, 150, 1, 1).data), document.getElementById('toasts')!.textContent]; }));
+});

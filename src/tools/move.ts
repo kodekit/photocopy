@@ -20,7 +20,7 @@ export class MoveTool implements Tool {
     if (!isFloat(app) && (this.opt!.auto !== p.ctrl)) { const h = hitLayer(app, p); if (h && !d.selected.some(s => s === h || (s.children && contains(s, h)))) { d.active = p.shift ? [...d.active, h.id] : [h.id]; d.onMask = false; app.changed(); } }
     if (p.alt && !d.sel) duplicate(app);
     this.ls = d.selected.filter(l => !l.locked && l.kind !== 'fill');
-    this.b = this.ls.length ? this.ls.map(l => contentBounds(l, d)).reduce((a, c) => union(a, c)) : null;
+    this.b = this.ls.length ? this.ls.map(l => contentBounds(this.app, l)).reduce((a, c) => union(a, c)) : null;
   }
   drag(p: PtrInfo) {
     if (!this.from || !this.ls.length) return;
@@ -50,7 +50,7 @@ export class MoveTool implements Tool {
     const d = this.app.doc!; drawSnap(this.app, g, this.lines, S);
     if (!this.opt!.controls || this.fl || d.sel) return;
     const ls = d.selected.filter(l => l.kind !== 'fill' && l.kind !== 'adjust'); if (!ls.length) return;
-    const b = ls.map(l => contentBounds(l, d)).reduce((a, c) => union(a, c)); if (b.w <= 1 && b.h <= 1) return;
+    const b = ls.map(l => contentBounds(this.app, l)).reduce((a, c) => union(a, c)); if (b.w <= 1 && b.h <= 1) return;
     g.strokeStyle = 'rgba(47,125,246,.9)'; g.lineWidth = this.app.dpr; const q = rectCorners(b).map(p => S(apply(this.moved ? this.m : IDENT, p.x, p.y)));
     g.beginPath(); q.forEach((p, i) => i ? g.lineTo(p.x, p.y) : g.moveTo(p.x, p.y)); g.closePath(); g.stroke();
   }
@@ -69,7 +69,7 @@ export class TransformTool implements Tool {
     const float = isFloat(app); if (float && !paintable(app)) return;
     this.ls = d.selected.filter(l => !l.locked && l.kind !== 'fill' && l.kind !== 'adjust');
     if (!this.ls.length) return app.toast('Select an unlocked layer with content to transform');
-    if (float) { this.fl = new Floating(app, d.primary!); this.b = this.fl.rect; } else this.b = this.ls.map(l => contentBounds(l, d)).reduce((a, c) => union(a, c));
+    if (float) { this.fl = new Floating(app, d.primary!); this.b = this.fl.rect; } else this.b = this.ls.map(l => contentBounds(this.app, l)).reduce((a, c) => union(a, c));
     if (this.b.w < 1 || this.b.h < 1 || (this.b.w === 1 && this.b.h === 1)) { this.fl?.cancel(); this.fl = null; return app.toast('The layer is empty'); }
     this.prev = app.tool.id === 'transform' ? 'move' : app.tool.id; this.m = IDENT; this.active = true; app.setTool('transform');
   }

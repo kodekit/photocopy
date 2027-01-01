@@ -3,7 +3,7 @@ import { Doc, duplicateLayer, newLayer } from './core/doc';
 import type { Effects, FillProps, FilterInst, Layer, Params, ShapeProps, TextProps } from './core/types';
 import type { Mat3, Rect } from './core/geom';
 import { IDENT, around, intersect, isAffine, mul, outset, rotation, scaling, translate, union } from './core/geom';
-import { canvasRect, cloneCanvas, ctx2d, imageData, makeCanvas, recanvas, trim } from './core/pixels';
+import { canvasRect, cloneCanvas, ctx2d, imageData, makeCanvas, opaqueBounds, recanvas, trim } from './core/pixels';
 import { Selection, type SelOp } from './core/selection';
 import { Compositor } from './gpu/compositor';
 import { adjustDef } from './gpu/adjust';
@@ -331,11 +331,19 @@ export function rotateDoc(app: App, deg: 90 | -90 | 180) {
 export const flipDoc = (app: App, horiz: boolean) => { const d = app.doc!; transformDoc(app, horiz ? [-1, 0, d.w, 0, 1, 0, 0, 0, 1] : [1, 0, 0, 0, -1, d.h, 0, 0, 1], d.w, d.h, 'Flip canvas'); };
 export function transformSelected(app: App, f: (cx: number, cy: number) => Mat3, label: string) {
   const d = app.doc!, sel = d.selected.filter(l => !l.locked); if (!sel.length) return;
-  const b = sel.map(l => contentBounds(l, d)).reduce((a, c) => union(a, c));
+  const b = sel.map(l => contentBounds(app, l)).reduce((a, c) => union(a, c));
   for (const l of sel) transformLayer(app, l, around(f(0, 0), b.x + b.w / 2, b.y + b.h / 2));
   app.commit(label);
 }
-export function contentBounds(l: Layer, d: Doc): Rect { return l.children ? l.children.map(c => contentBounds(c, d)).reduce((a, c) => union(a, c), { x: 0, y: 0, w: 0, h: 0 }) : l.kind === 'adjust' ? { x: 0, y: 0, w: 0, h: 0 } : bounds(l, d); }
+const tight = new WeakMap<HTMLCanvasElement, { v: number; b: Rect | null }>();
+/** Bounds of the visible pixels, so text and shape padding never skews alignment, snapping or the transform frame. */
+export function contentBounds(app: App, l: Layer): Rect {
+  const none = { x: 0, y: 0, w: 0, h: 0 };
+  if (l.children) return l.children.map(c => contentBounds(app, c)).reduce((a, c) => union(a, c), none);
+  if (l.kind === 'adjust') return none; if (l.kind === 'fill' || !l.canvas) return bounds(l, app.doc!);
+  const v = app.comp.g.version(l.canvas); let e = tight.get(l.canvas); if (e?.v !== v) tight.set(l.canvas, e = { v, b: opaqueBounds(l.canvas) });
+  return e!.b ? { ...e!.b, x: e!.b.x + l.x, y: e!.b.y + l.y } : none;
+}
 /** Crop or extend to r; optionally rotated by `rad` about the rect center. */
 export function crop(app: App, r: Rect, rad = 0, discard = false, label = 'Crop') {
   const d = app.doc!; r = { x: Math.round(r.x), y: Math.round(r.y), w: Math.max(1, Math.round(r.w)), h: Math.max(1, Math.round(r.h)) };
@@ -363,7 +371,7 @@ export function trimDoc(app: App) {
 }
 export function align(app: App, how: string) {
   const d = app.doc!, ls = d.selected.filter(l => l.kind !== 'adjust' && l.kind !== 'fill' && !l.locked); if (!ls.length) return;
-  const bs = ls.map(l => contentBounds(l, d)), ref = d.sel?.bounds ?? (ls.length > 1 ? bs.reduce((a, b) => union(a, b)) : { x: 0, y: 0, w: d.w, h: d.h });
+  const bs = ls.map(l => contentBounds(app, l)), ref = d.sel?.bounds ?? (ls.length > 1 ? bs.reduce((a, b) => union(a, b)) : { x: 0, y: 0, w: d.w, h: d.h });
   if (how === 'distH' || how === 'distV') {
     if (ls.length < 3) return app.toast('Select at least three layers to distribute');
     const h = how === 'distH', c = (b: Rect) => h ? b.x + b.w / 2 : b.y + b.h / 2, o = ls.map((l, i) => ({ l, c: c(bs[i]) })).sort((a, b) => a.c - b.c), a = o[0].c, z = o[o.length - 1].c;
