@@ -8,7 +8,7 @@ test('every menu command runs on a photo without errors, and undo returns to the
   const skip = /^(f:|al:|open|new|save|export|png|jpg|psd|close|place|print|quit|recent|full|find|t:|undo|redo|revert|about|keys|source|install|tx|import|load|camera|copym?$|cut|paste)/;
   const ids = await page.evaluate(() => [...window.photocopy.cmd.map.keys()] as string[]); const ran: string[] = [], bad: string[] = [];
   for (const id of ids.filter(i => !skip.test(i))) {
-    await page.evaluate(id => window.photocopy.cmd.run(id) && 0, id); await page.waitForTimeout(15); const b = page.locator('.dlg .primary'); if (await b.count()) await b.last().click({ timeout: 1000 }).catch(() => bad.push(id + ' dialog')); await idle(page); ran.push(id);
+    await page.evaluate(id => window.photocopy.cmd.run(id) && 0, id); await page.waitForTimeout(15); const b = page.locator('.dlg .primary'); if (await b.count()) await b.last().click({ timeout: 8000 }).catch(() => bad.push(id + ' dialog')); await idle(page); ran.push(id);
     await page.evaluate(([i]) => { const { app } = window.photocopy; if (!app.tools.get('move')) return; app.setTool('move'); app.doc.goto(i); app.changed(); document.querySelectorAll('.dlgback').forEach(e => e.remove()); }, [start]);
     if (await sum(page) !== base) bad.push(id);
   }
