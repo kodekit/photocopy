@@ -1,0 +1,3 @@
+{ "name": "Photocopy", "short_name": "Photocopy", "start_url": "./", "display": "standalone", "background_color": "#1b1c1f", "theme_color": "#1b1c1f",
+  "icons": [{ "src": "./icon.svg", "sizes": "any", "type": "image/svg+xml" }],
+  "file_handlers": [{ "action": "./", "accept": { "image/png": [".png"], "image/jpeg": [".jpg", ".jpeg"], "image/webp": [".webp"], "image/vnd.adobe.photoshop": [".psd"], "application/x-photocopy": [".photocopy"] } }] }

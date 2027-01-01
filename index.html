@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data:; font-src 'self' blob: data:; connect-src 'self' blob:; worker-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<meta name="description" content="Private, offline-capable image editor for photos and PSD files.">
+<meta name="theme-color" content="#1b1c1f">
+<title>Photocopy</title>
+<link rel="icon" href="./icon.svg" type="image/svg+xml">
+<link rel="manifest" href="./manifest.webmanifest">
+</head>
+<body class="nodoc">
+<header id="menubar" role="menubar"></header>
+<div id="optbar" role="toolbar" aria-label="Tool options"></div>
+<nav id="toolbar" aria-label="Tools"></nav>
+<main>
+  <div id="tabs"></div>
+  <div id="stage"><canvas id="gl"></canvas><canvas id="ov" tabindex="-1"></canvas><div id="home"></div><div id="busy" role="status" hidden></div></div>
+</main>
+<aside id="dock" aria-label="Panels"></aside>
+<footer><span id="zoom"></span><span id="dims"></span><span id="pos"></span><span id="hint"></span><button id="docktoggle" type="button" title="Toggle panels (Tab)" aria-label="Toggle panels"></button></footer>
+<div id="toasts" aria-live="polite"></div>
+<script type="module" src="/src/main.ts"></script>
+</body>
+</html>
